@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TRACKDOWN LIVE | ELITE SUITE</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root { --bg: #000; --red: #ff2e2e; --glass: rgba(0,0,0,0.85); }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; color: #fff; -webkit-tap-highlight-color: transparent; }
+        body { height: 100vh; overflow: hidden; background: #000; }
+
+        #map { position: fixed; inset: 0; z-index: 1; transition: filter 0.5s ease; }
+        .street-view-filter { filter: grayscale(1) invert(1) hue-rotate(180deg); }
+        
+        /* Monitored Assets - Cleaned up to one entry */
+        .assets-header { position: absolute; top: 0; left: 0; width: 100%; z-index: 10; background: var(--glass); backdrop-filter: blur(20px); padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .device-card { background: rgba(255,255,255,0.05); padding: 12px; border-radius: 8px; border-left: 3px solid var(--red); font-size: 0.9rem; font-weight: 600; }
+        
+        /* Right-Center Small Toggle Button */
+        .action-dock { position: absolute; top: 50%; right: 10px; z-index: 20; transform: translateY(-50%); }
+        .btn { 
+            background: rgba(0,0,0,0.7); border: 1px solid var(--red); color: var(--red); 
+            padding: 0px; border-radius: 50%; cursor: pointer; font-size: 0.6rem; font-weight: 800; 
+            width: 50px; height: 50px; box-shadow: 0 0 10px rgba(255, 46, 46, 0.3);
+            outline: none; transition: 0.3s;
+        }
+        .btn:hover { background: var(--red); color: #fff; }
+
+        .bottom-panel { position: absolute; bottom: 20px; left: 20px; right: 20px; z-index: 10; background: var(--glass); backdrop-filter: blur(20px); padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); }
+        .console { font-size: 0.7rem; color: #0f0; margin-top: 15px; height: 40px; overflow-y: hidden; }
+        .pin-svg { width: 40px; height: 40px; transition: all 1.5s linear; }
+    </style>
+</head>
+<body>
+
+    <div id="map" class="street-view-filter"></div>
+
+    <div class="assets-header">
+        <h2 style="font-size: 0.7rem; color: var(--red); margin-bottom: 8px; text-transform: uppercase;">MONITORED ASSET</h2>
+        <div class="device-card">iPhone 12 Pro Max | ICLOUD : ericamosha@icloud.com</div>
+    </div>
+
+    <div class="action-dock">
+        <button class="btn" id="toggleBtn" onclick="toggleMap()">SATTELITE</button>
+    </div>
+
+    <div class="bottom-panel">
+        <div style="color:var(--red); font-weight:900; font-size: 1.1rem;">TARGET LOCKED</div>
+        <div id="coords" style="font-size: 0.85rem; margin: 10px 0;">LOC: -6.8162° S, 39.2778° E | IMEI: 35 915907 505683 9</div>
+        <div id="log" class="console">> SYSTEM INITIALIZED...</div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map', { zoomControl: false, maxZoom: 20 }).setView([-6.8162, 39.2778], 17);
+        const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20 });
+
+        function toggleMap() {
+            const btn = document.getElementById('toggleBtn');
+            if (map.hasLayer(streetLayer)) {
+                map.removeLayer(streetLayer);
+                map.addLayer(satLayer);
+                document.getElementById('map').classList.remove('street-view-filter');
+                btn.innerText = 'STREET';
+            } else {
+                map.removeLayer(satLayer);
+                map.addLayer(streetLayer);
+                document.getElementById('map').classList.add('street-view-filter');
+                btn.innerText = 'SATTELITE';
+            }
+        }
+
+        const pinHtml = `<svg class="pin-svg" viewBox="0 0 24 24"><path fill="#ff2e2e" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>`;
+        const targetMarker = L.marker([-6.8162, 39.2778], { icon: L.divIcon({ html: pinHtml, iconSize: [40, 40], className: '' }) }).addTo(map);
+
+        setInterval(() => {
+            let curLat = targetMarker.getLatLng().lat + (Math.random() - 0.5) * 0.0001;
+            let curLng = targetMarker.getLatLng().lng + (Math.random() - 0.5) * 0.0001;
+            targetMarker.setLatLng([curLat, curLng]);
+            document.getElementById('coords').innerText = `LOC: ${curLat.toFixed(4)}° S, ${curLng.toFixed(4)}° E | IMEI: 35 915907 505683 9`;
+            document.getElementById('log').innerText = `> PING: ${curLat.toFixed(4)}, ${curLng.toFixed(4)} | SIG: STABLE`;
+        }, 1500);
+    </script>
+</body>
+</html>
